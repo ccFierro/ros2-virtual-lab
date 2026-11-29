@@ -1,0 +1,9 @@
+virtual_robot_bridge:
+  ros__parameters:
+    command_hz: 20.0
+    wheel_diameter_m: 0.065
+virtual_robot_odometry:
+  ros__parameters:
+    wheel_diameter_m: 0.065
+    wheel_separation_m: 0.15
+    encoder_ticks_per_rev: 4096

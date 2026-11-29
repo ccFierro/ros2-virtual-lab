@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+*.ttt
+*.ttm
+!simulation/models/virtual_robot.ttm
+!simulation/scenes/virtual_lab.ttt
+!.gitkeep

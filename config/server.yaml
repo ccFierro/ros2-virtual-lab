@@ -1,0 +1,12 @@
+host: 0.0.0.0
+port: 8765
+max_participants: 10
+command_timeout_s: 0.5
+session_grace_s: 30.0
+simulation_tick_hz: 20
+telemetry_hz: 20
+lidar_hz: 5
+backend: coppelia
+coppelia_host: 127.0.0.1
+coppelia_port: 23000
+max_message_bytes: 4096

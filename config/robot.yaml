@@ -1,0 +1,12 @@
+chassis_diameter_m: 0.18
+wheel_diameter_m: 0.065
+wheel_separation_m: 0.15
+max_linear_m_s: 0.30
+max_angular_rad_s: 2.0
+encoder_ticks_per_rev: 4096
+lidar_range_min_m: 0.05
+lidar_range_max_m: 6.0
+lidar_samples: 360
+lidar_hz: 5
+odometry_hz: 20
+command_hz: 20

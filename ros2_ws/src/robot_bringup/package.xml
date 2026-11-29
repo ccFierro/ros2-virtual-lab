@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="3"><name>robot_bringup</name><version>0.1.0</version>
+<description>Launch principal del laboratorio virtual</description>
+<maintainer email="maintainer@example.com">ROS2 Virtual Lab</maintainer><license>MIT</license>
+<buildtool_depend>ament_python</buildtool_depend><exec_depend>launch</exec_depend>
+<exec_depend>ament_index_python</exec_depend>
+<exec_depend>launch_ros</exec_depend><exec_depend>virtual_robot_bridge</exec_depend>
+<exec_depend>virtual_robot_odometry</exec_depend><exec_depend>virtual_robot_description</exec_depend>
+<exec_depend>robot_state_publisher</exec_depend></package>
