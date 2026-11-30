@@ -21,7 +21,13 @@ git pull --ff-only
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_server.ps1
 ```
 
-Consulte `ipconfig` para conocer la IP Windows; los ejemplos usan `192.168.1.130` y debe sustituirla si cambia. Mantenga la terminal del servidor abierta.
+Consulte `ipconfig` para conocer la IP Windows; los ejemplos usan `192.168.1.130` y debe sustituirla si cambia. Mantenga la terminal del servidor abierta. Si la Raspberry no puede alcanzar esa IP (por ejemplo, Windows está en `192.168.1.x` y la Raspberry en `192.168.0.x`), abra una segunda terminal en Windows y mantenga activo este túnel SSH:
+
+```powershell
+ssh -tt -o ExitOnForwardFailure=yes -R 127.0.0.1:8765:127.0.0.1:8765 cear1@192.168.0.136
+```
+
+En ese caso, sustituya `server_host:=192.168.1.130` por `server_host:=127.0.0.1` en los comandos `ros2 launch` de esta guía. La conexión a `127.0.0.1:8765` de la Raspberry llegará al servidor Windows mientras el túnel permanezca abierto. Si cambia la IP de la Raspberry, actualice también la dirección del comando SSH.
 
 ## Dependencias entre repositorios
 

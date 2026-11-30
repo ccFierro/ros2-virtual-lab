@@ -72,3 +72,34 @@ async def test_modular_client_requires_wheel_commands_and_watchdog_stops_robot()
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
             lab.executor.shutdown(wait=True)
+
+
+@pytest.mark.asyncio
+async def test_modular_session_reconnects_only_with_same_configuration():
+    cfg = {"backend": "mock", "max_participants": 2, "session_grace_s": 1.0,
+           "command_timeout_s": 0.5, "simulation_tick_hz": 20,
+           "lidar_hz": 5, "telemetry_hz": 20, "max_message_bytes": 4096}
+    lab = LabServer(cfg, ROBOT)
+    config = {"name": "aula", "color_rgba": [0.1, 0.2, 0.3, 1.0]}
+    async with serve(lab.handler, "127.0.0.1", 0) as server:
+        port = server.sockets[0].getsockname()[1]
+        uri = f"ws://127.0.0.1:{port}"
+        try:
+            async with connect(uri) as ws:
+                await ws.send(json.dumps(request(2, config)))
+                welcome = json.loads(await ws.recv())
+                token, robot_id = welcome["session_token"], welcome["robot_id"]
+            await asyncio.sleep(0.03)
+            async with connect(uri) as ws:
+                message = {**request(2, config), "session_token": token}
+                await ws.send(json.dumps(message))
+                resumed = json.loads(await ws.recv())
+                assert resumed["resumed"] and resumed["robot_id"] == robot_id
+            await asyncio.sleep(0.03)
+            async with connect(uri) as ws:
+                message = {**request(2, {"name": "otro"}), "session_token": token}
+                await ws.send(json.dumps(message))
+                error = json.loads(await ws.recv())
+                assert error["type"] == "error" and error["code"] == "session"
+        finally:
+            lab.executor.shutdown(wait=True)
