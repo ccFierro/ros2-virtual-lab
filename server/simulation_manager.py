@@ -17,6 +17,12 @@ def wheel_speeds(linear: float, angular: float, robot: dict) -> tuple[float, flo
     return (linear - angular * half_track) / radius, (linear + angular * half_track) / radius
 
 
+def wheel_targets(command, robot: dict) -> tuple[float, float]:
+    if isinstance(command, dict):
+        return tuple(command["wheel_rad_s"])
+    return wheel_speeds(*command, robot)
+
+
 def ticks(angle: float, robot: dict) -> int:
     return round(angle * int(robot["encoder_ticks_per_rev"]) / (2 * math.pi))
 
@@ -49,7 +55,7 @@ class MockBackend:
         self.sim_time += dt
         output = {}
         for robot_id, state in self.robots.items():
-            vel = list(wheel_speeds(*commands.get(robot_id, (0.0, 0.0)), self.robot))
+            vel = list(wheel_targets(commands.get(robot_id, (0.0, 0.0)), self.robot))
             state["vel"] = vel
             for i in (0, 1):
                 state["angles"][i] += vel[i] * dt
@@ -90,6 +96,38 @@ class CoppeliaBackend:
         self.handles.clear()
         self.angles.clear()
 
+    def apply_visual_config(self, handle: int, robot_id: str, config: dict):
+        """Personalización visual; la geometría de colisión V0.1 permanece fija."""
+        if not config:
+            return
+        color = config.get("color_rgba")
+        geometry = {"chassis_shape", "chassis_diameter_m", "chassis_length_m",
+                    "chassis_width_m", "chassis_height_m"}
+        if geometry.intersection(config):
+            diameter = config.get("chassis_diameter_m", 0.18)
+            height = config.get("chassis_height_m", 0.04)
+            if config.get("chassis_shape", "circular") == "rectangular":
+                kind = 0
+                size = [config.get("chassis_length_m", 0.18),
+                        config.get("chassis_width_m", 0.18), height]
+            else:
+                kind, size = 2, [diameter, diameter, height]
+            visual = self.sim.createPureShape(kind, 16, size, 1.0)
+            self.sim.setObjectAlias(visual, "chassis_visual")
+            self.sim.setObjectParent(visual, handle, False)
+            self.sim.setObjectPosition(visual, [0, 0, 0], handle)
+            self.sim.setObjectSpecialProperty(visual, 0)
+            self.sim.setObjectInt32Param(handle, self.sim.objintparam_visibility_layer, 0)
+            colored = visual
+        else:
+            colored = handle
+        if color is not None:
+            self.sim.setObjectColor(colored, 0, self.sim.colorcomponent_ambient_diffuse, color[:3])
+            self.sim.setShapeColor(colored, None, self.sim.colorcomponent_transparency, [1.0 - color[3]])
+        if "lidar_xyz_m" in config:
+            laser = self.sim.getObject(f"/{robot_id}/laser_ray")
+            self.sim.setObjectPosition(laser, config["lidar_xyz_m"], handle)
+
     def spawn(self, session: Session):
         model = Path(__file__).resolve().parents[1] / "simulation/models/virtual_robot.ttm"
         if not model.exists():
@@ -100,8 +138,11 @@ class CoppeliaBackend:
             self.sim.setObjectPosition(handle, [x, y, 0.065])
             self.sim.setObjectAlias(handle, session.robot_id)
             self.sim.setObjectColor(handle, 0, self.sim.colorcomponent_ambient_diffuse, list(COLORS[session.slot]))
+            self.apply_visual_config(handle, session.robot_id, session.model_config)
             try:
-                label = self.sim.generateTextShape(f"{session.robot_id} {session.name}", [1, 1, 1], 0.025, True)
+                label = self.sim.generateTextShape(
+                    f"{session.robot_id} {session.model_config.get('name', session.name)}",
+                    [1, 1, 1], 0.025, True)
                 self.sim.setObjectParent(label, handle, False)
                 self.sim.setObjectPosition(label, [0, 0, 0.055], self.sim.handle_parent)
             except Exception as exc:
@@ -125,7 +166,7 @@ class CoppeliaBackend:
             self.sim.callScriptFunction("stopRobot", self.script, session.robot_id)
 
     def exchange(self, commands: dict[str, tuple[float, float]], dt: float, lidar: bool) -> dict:
-        targets = {name: list(wheel_speeds(*cmd, self.robot)) for name, cmd in commands.items()}
+        targets = {name: list(wheel_targets(cmd, self.robot)) for name, cmd in commands.items()}
         raw = self.sim.callScriptFunction("exchange", self.script, targets, lidar,
             float(self.robot["lidar_range_max_m"]), int(self.robot["lidar_samples"]))
         # Una tabla Lua vacía se decodifica como [] por la API ZeroMQ.

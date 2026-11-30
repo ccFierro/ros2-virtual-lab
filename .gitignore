@@ -10,3 +10,4 @@ ros2_ws/log/
 !simulation/models/virtual_robot.ttm
 !simulation/scenes/virtual_lab.ttt
 !.gitkeep
+modules/

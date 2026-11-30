@@ -22,6 +22,8 @@ class Session:
     expires_at: float | None = None
     timed_out: bool = False
     sequence: int = 0
+    protocol_version: int = 1
+    model_config: dict = field(default_factory=dict)
 
     @property
     def connected(self) -> bool:

@@ -11,7 +11,7 @@ from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
 from .config import load_config
-from .protocol import ProtocolError, decode, encode, join, velocity, VERSION
+from .protocol import ProtocolError, decode, encode, join_request, velocity, wheel_velocity
 from .session_manager import Sessions, COLORS, SPAWNS
 from .simulation_manager import MockBackend, CoppeliaBackend
 
@@ -39,13 +39,16 @@ class LabServer:
         session = None
         try:
             raw = await asyncio.wait_for(ws.recv(), timeout=5)
-            name, token = join(decode(raw, int(self.cfg["max_message_bytes"])))
+            name, token, version, model = join_request(decode(raw, int(self.cfg["max_message_bytes"])))
             async with self.lock:
                 session, created = self.sessions.attach(name, token, ws)
                 try:
                     if created:
+                        session.protocol_version, session.model_config = version, model
                         await self.sim_call("spawn", session)
-                    await ws.send(encode({"type": "welcome", "protocol_version": VERSION,
+                    elif session.protocol_version != version or session.model_config != model:
+                        raise ProtocolError("session", "La versión o configuración de la sesión cambió")
+                    await ws.send(encode({"type": "welcome", "protocol_version": version,
                         "robot_id": session.robot_id, "session_token": session.token,
                         "color_rgb": COLORS[session.slot], "spawn_xy_m": SPAWNS[session.slot],
                         "resumed": not created}))
@@ -62,8 +65,13 @@ class LabServer:
                 try:
                     msg = decode(raw, int(self.cfg["max_message_bytes"]))
                     kind = msg["type"]
-                    if kind == "cmd_vel":
+                    if kind == "cmd_vel" and session.protocol_version == 1:
                         cmd = velocity(msg, self.robot)
+                        async with self.lock:
+                            session.latest_command, session.last_command = cmd, time.monotonic()
+                            session.timed_out = False
+                    elif kind == "wheel_cmd" and session.protocol_version == 2:
+                        cmd = wheel_velocity(msg, self.robot)
                         async with self.lock:
                             session.latest_command, session.last_command = cmd, time.monotonic()
                             session.timed_out = False
@@ -117,7 +125,9 @@ class LabServer:
                             s.latest_command, s.timed_out = (0.0, 0.0), True
                     for s in self.sessions.expired():
                         await self.sim_call("remove", s)
-                    commands = {s.robot_id: s.latest_command for s in self.sessions.by_token.values()}
+                    commands = {s.robot_id: ({"wheel_rad_s": s.latest_command}
+                                if s.protocol_version == 2 else s.latest_command)
+                                for s in self.sessions.by_token.values()}
                     data = await self.sim_call("exchange", commands, period, index % lidar_every == 0)
                     recipients = [(s, data[s.robot_id]) for s in self.sessions.by_token.values()
                                   if index % telemetry_every == 0 and s.connected and s.robot_id in data]
