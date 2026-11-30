@@ -49,7 +49,7 @@ En ese caso, sustituya `server_host:=192.168.1.130` por `server_host:=127.0.0.1`
 | --- | --- | --- |
 | `v0.1.0` V1 | Monolítico V0.1 | Validado anteriormente |
 | `feature/modular-ros-client` V2 | Monolítico V0.1 | El servidor conserva el contrato V1 |
-| `feature/modular-ros-client` V2 | Módulos 0.2.0 | Contrato V2; validación progresiva en curso |
+| `feature/modular-ros-client` V2 (`v0.2.0-rc1`) | Módulos `v0.2.0` | Contrato V2; compilación de 9 paquetes y pruebas progresivas en Raspberry realizadas |
 | `v0.1.0` V1 | Módulos 0.2.0 | Incompatible: ingreso V2 rechazado |
 
 Cada repositorio contiene un paquete y ningún workspace anidado. Tras cada descarga, desde `~/ros2_ws`:
