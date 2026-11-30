@@ -91,7 +91,8 @@ class CoppeliaBackend:
             time.sleep(0.2)
 
     def close(self):
-        for handle in list(self.handles.values()):
+        for robot_id, handle in list(self.handles.items()):
+            self.sim.callScriptFunction("unregisterRobot", self.script, robot_id)
             self.sim.removeModel(handle)
         self.handles.clear()
         self.angles.clear()

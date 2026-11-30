@@ -56,6 +56,18 @@ def test_empty_lua_table_before_and_after_robot():
     assert lab.exchange({}, 0.05, False) == {}
 
 
+def test_close_unregisters_lua_robot_before_removing_model():
+    lab = backend()
+    calls = []
+    lab.handles["robot_01"] = 10
+    lab.angles["robot_01"] = {"previous": None, "total": [0.0, 0.0]}
+    lab.sim.callScriptFunction = lambda *args: calls.append(("script", args))
+    lab.sim.removeModel = lambda handle: calls.append(("remove", handle))
+    lab.close()
+    assert calls == [("script", ("unregisterRobot", 1, "robot_01")), ("remove", 10)]
+    assert lab.handles == {} and lab.angles == {}
+
+
 @pytest.mark.parametrize("response", [[], [row()], {}, {"other": row()}])
 def test_unexpected_reply_is_not_silently_discarded(response):
     lab = backend()

@@ -1,5 +1,7 @@
 # ROS2 Virtual Lab — V0.1
 
+La [guía modular para docentes](docs/modular_training.md) describe el cliente ROS 2 dividido en repositorios independientes. La V0.1 funcional está preservada en el tag `v0.1.0`; el cliente anterior permanece como respaldo en `ros2_ws/src`.
+
 Laboratorio LAN para conectar Raspberry Pi con ROS 2 Jazzy a un mundo compartido en CoppeliaSim sobre Windows 11. Cada Pi ejecuta sus propios nodos y sus tópicos locales; el servidor Windows asigna un robot y traduce comandos y sensores por WebSocket. La V0.1 es una prueba de arquitectura, no un sistema de navegación.
 
 ## Requisitos
