@@ -13,12 +13,19 @@ fi
 sudo apt-get update
 sudo apt-get install -y python3-websockets python3-colcon-common-extensions python3-rosdep \
   ros-jazzy-robot-state-publisher ros-jazzy-teleop-twist-keyboard ros-jazzy-rmw-cyclonedds-cpp
-if ! rosdep db >/dev/null 2>&1; then
-  sudo rosdep init 2>/dev/null || true
-  rosdep update
+if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then
+  sudo rosdep init
 fi
+rosdep update
+# El setup de ROS 2 consulta variables opcionales; nounset causaba
+# "AMENT_TRACE_SETUP_FILES: unbound variable" durante source.
+set +u
 source /opt/ros/jazzy/setup.bash
-rosdep install --from-paths "$ROOT/ros2_ws/src" --ignore-src -r -y --rosdistro jazzy
+set -u
+if ! rosdep install --from-paths "$ROOT/ros2_ws/src" --ignore-src -y --rosdistro jazzy; then
+  echo 'rosdep no pudo resolver todas las dependencias; se cancela la compilación.' >&2
+  exit 1
+fi
 cd "$ROOT/ros2_ws"
 colcon build --symlink-install
 echo 'Instalación terminada. En cada terminal: source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash'
