@@ -12,9 +12,12 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ```
 
-Después de compilar, ejecute además `source ~/ros2_ws/install/setup.bash`. No cargue a la vez el workspace V0.1, no agregue el nuevo setup a `.bashrc` y no use `set -u` al cargar setup de Jazzy. En Windows abra `simulation/scenes/virtual_lab.ttt` en CoppeliaSim y, desde la raíz del repositorio principal, ejecute:
+Después de compilar, ejecute además `source ~/ros2_ws/install/setup.bash`. No cargue a la vez el workspace V0.1, no agregue el nuevo setup a `.bashrc` y no use `set -u` al cargar setup de Jazzy. En Windows seleccione la rama modular, abra `simulation/scenes/virtual_lab.ttt` en CoppeliaSim y, desde la raíz del repositorio principal, ejecute:
 
 ```powershell
+git fetch origin
+git switch feature/modular-ros-client
+git pull --ff-only
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_server.ps1
 ```
 
@@ -24,15 +27,24 @@ Consulte `ipconfig` para conocer la IP Windows; los ejemplos usan `192.168.1.130
 
 | Repositorio GitHub | Paquete ROS 2 | Requiere antes | Resultado |
 | --- | --- | --- | --- |
-| virtual-robot-interfaces | virtual_robot_interfaces | ROSIDL, std_msgs | Mensaje `EncoderRaw` |
-| virtual-robot-connection | virtual_robot_connection | interfaces, servidor V2 | `/clock`, `/hw/lidar_raw`, `/hw/encoder_raw`, `/robot/status` |
-| virtual-robot-description | virtual_robot_description | xacro, robot_state_publisher | URDF, TF fijo |
-| virtual-robot-motors | virtual_robot_motors | connection para mover | `/hw/wheel_cmd` |
-| virtual-robot-teleop | virtual_robot_teleop | motors para mover | `/cmd_vel` |
-| virtual-robot-lidar | virtual_robot_lidar | connection para datos | `/scan` |
-| virtual-robot-encoders | virtual_robot_encoders | interfaces, connection | `/encoders`, `/joint_states` |
-| virtual-robot-odometry | virtual_robot_odometry | encoders | `/odom`, TF odom → base_footprint |
-| virtual-robot-bringup | virtual_robot_bringup | todos salvo teleop | launch integral |
+| [virtual-robot-interfaces](https://github.com/ccFierro/virtual-robot-interfaces) | virtual_robot_interfaces | ROSIDL, std_msgs | Mensaje `EncoderRaw` |
+| [virtual-robot-connection](https://github.com/ccFierro/virtual-robot-connection) | virtual_robot_connection | interfaces, servidor V2 | `/clock`, `/hw/lidar_raw`, `/hw/encoder_raw`, `/robot/status` |
+| [virtual-robot-description](https://github.com/ccFierro/virtual-robot-description) | virtual_robot_description | xacro, robot_state_publisher | URDF, TF fijo |
+| [virtual-robot-motors](https://github.com/ccFierro/virtual-robot-motors) | virtual_robot_motors | connection para mover | `/hw/wheel_cmd` |
+| [virtual-robot-teleop](https://github.com/ccFierro/virtual-robot-teleop) | virtual_robot_teleop | motors para mover | `/cmd_vel` |
+| [virtual-robot-lidar](https://github.com/ccFierro/virtual-robot-lidar) | virtual_robot_lidar | connection para datos | `/scan` |
+| [virtual-robot-encoders](https://github.com/ccFierro/virtual-robot-encoders) | virtual_robot_encoders | interfaces, connection | `/encoders`, `/joint_states` |
+| [virtual-robot-odometry](https://github.com/ccFierro/virtual-robot-odometry) | virtual_robot_odometry | encoders | `/odom`, TF odom → base_footprint |
+| [virtual-robot-bringup](https://github.com/ccFierro/virtual-robot-bringup) | virtual_robot_bringup | todos salvo teleop | launch integral |
+
+### Compatibilidad de versiones
+
+| Servidor | Cliente | Estado |
+| --- | --- | --- |
+| `v0.1.0` V1 | Monolítico V0.1 | Validado anteriormente |
+| `feature/modular-ros-client` V2 | Monolítico V0.1 | El servidor conserva el contrato V1 |
+| `feature/modular-ros-client` V2 | Módulos 0.2.0 | Contrato V2; validación progresiva en curso |
+| `v0.1.0` V1 | Módulos 0.2.0 | Incompatible: ingreso V2 rechazado |
 
 Cada repositorio contiene un paquete y ningún workspace anidado. Tras cada descarga, desde `~/ros2_ws`:
 
