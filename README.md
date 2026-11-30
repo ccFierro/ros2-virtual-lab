@@ -1,4 +1,10 @@
-# ROS2 Virtual Lab — V0.1
+# ROS2 Virtual Lab — Instructor Console V0.3
+
+La [aplicación de escritorio del instructor](docs/instructor_application.md) inicia y administra el servidor y CoppeliaSim desde Windows. Se desarrolla en `feature/instructor-desktop`, basada en la versión modular `v0.2.0-rc1`. El inicio por consola sigue disponible para diagnóstico.
+
+Para el relator, abra `instructor_app/release/win-unpacked/ROS2VirtualLab.exe` o instale el paquete de `instructor_app/release`. En Dashboard seleccione **Iniciar laboratorio** y copie el comando ROS 2 correspondiente. Los artefactos se crean con `scripts/build_instructor.ps1`; la [guía de la consola](docs/instructor_application.md) explica el uso y el desarrollo.
+
+## Servidor por consola y versión preservada
 
 La [guía modular para docentes](docs/modular_training.md) describe el cliente ROS 2 dividido en repositorios independientes. La V0.1 funcional está preservada en el tag `v0.1.0`; el cliente anterior permanece como respaldo en `ros2_ws/src`.
 

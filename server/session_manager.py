@@ -24,6 +24,11 @@ class Session:
     sequence: int = 0
     protocol_version: int = 1
     model_config: dict = field(default_factory=dict)
+    peer_ip: str | None = None
+    connected_at: float | None = None
+    last_telemetry_at: float | None = None
+    movement_locked: bool = False
+    measured_wheel_velocity: list[float] | None = None
 
     @property
     def connected(self) -> bool:
@@ -44,17 +49,20 @@ class Sessions:
             session.latest_command = (0.0, 0.0)
             session.last_command = time.monotonic()
             session.timed_out = False
+            session.connected_at = time.monotonic()
             return session, False
         used = {s.slot for s in self.by_token.values()}
         slot = next((i for i in range(self.maximum) if i not in used), None)
         if slot is None:
             raise ValueError("Laboratorio lleno")
         session = Session(f"robot_{slot + 1:02d}", secrets.token_hex(32), name, slot, websocket)
+        session.connected_at = time.monotonic()
         self.by_token[session.token] = session
         return session, True
 
     def detach(self, session: Session) -> None:
         session.websocket = None
+        session.connected_at = None
         session.latest_command = (0.0, 0.0)
         session.expires_at = time.monotonic() + self.grace
 

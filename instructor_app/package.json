@@ -1,0 +1,51 @@
+{
+  "name": "ros2-virtual-lab-instructor",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Consola de escritorio del instructor para ROS2 Virtual Lab",
+  "author": "ccFierro",
+  "productName": "ROS2 Virtual Lab — Instructor Console",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "tsc -p tsconfig.electron.json && concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "build": "tsc -p tsconfig.electron.json && tsc -p tsconfig.json && vite build",
+    "package:dir": "npm run build && electron-builder --win dir",
+    "package:win": "npm run build && electron-builder --win nsis portable"
+  },
+  "dependencies": {
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.0.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/ws": "^8.18.1",
+    "concurrently": "^9.2.1",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "wait-on": "^9.0.1"
+  },
+  "build": {
+    "appId": "cl.ccfierro.ros2virtuallab.instructor",
+    "productName": "ROS2VirtualLab",
+    "directories": {"output": "release"},
+    "files": ["dist/**/*", "dist-electron/**/*", "package.json"],
+    "extraResources": [
+      {"from": "../LICENSE", "to": "LICENSE.ros2-virtual-lab.txt"},
+      {"from": "../dist-backend/ros2-lab-backend", "to": "backend/ros2-lab-backend"},
+      {"from": "../config", "to": "config"},
+      {"from": "../simulation", "to": "simulation", "filter": ["**/*", "!**/*.py", "!**/__pycache__/**"]}
+    ],
+    "win": {"executableName": "ROS2VirtualLab", "icon": "assets/icon.ico", "target": ["nsis", "portable"]},
+    "nsis": {"oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "ROS2VirtualLab-Setup-${version}.${ext}"},
+    "portable": {"artifactName": "ROS2VirtualLab-Portable-${version}.${ext}"}
+  }
+}

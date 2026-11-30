@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import os
 import time
 import logging
 
@@ -51,6 +52,12 @@ class MockBackend:
         if session.robot_id in self.robots:
             self.robots[session.robot_id]["vel"] = [0.0, 0.0]
 
+    def poses(self):
+        return {}
+
+    def simulation_time(self):
+        return self.sim_time
+
     def exchange(self, commands: dict[str, tuple[float, float]], dt: float, lidar: bool) -> dict:
         self.sim_time += dt
         output = {}
@@ -85,7 +92,15 @@ class CoppeliaBackend:
             raise ValueError("ZeroMQ debe conectarse a localhost")
         self.client = RemoteAPIClient(host=self.host, port=self.port)
         self.sim = self.client.require("sim")
-        self.script = self.sim.getObject("/lab_controller/script")
+        deadline = time.monotonic() + 12
+        while True:
+            try:
+                self.script = self.sim.getObject("/lab_controller/script")
+                break
+            except Exception as exc:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Escena incompatible: falta /lab_controller/script. Abra virtual_lab.ttt en CoppeliaSim.") from exc
+                time.sleep(0.4)
         if self.sim.getSimulationState() == self.sim.simulation_stopped:
             self.sim.startSimulation()
             time.sleep(0.2)
@@ -130,7 +145,7 @@ class CoppeliaBackend:
             self.sim.setObjectPosition(laser, config["lidar_xyz_m"], handle)
 
     def spawn(self, session: Session):
-        model = Path(__file__).resolve().parents[1] / "simulation/models/virtual_robot.ttm"
+        model = Path(os.environ.get("VIRTUAL_LAB_RESOURCE_ROOT", Path(__file__).resolve().parents[1])) / "simulation/models/virtual_robot.ttm"
         if not model.exists():
             raise FileNotFoundError(f"Genere primero el modelo: {model}")
         handle = self.sim.loadModel(str(model))
@@ -165,6 +180,16 @@ class CoppeliaBackend:
     def stop(self, session: Session):
         if session.robot_id in self.handles:
             self.sim.callScriptFunction("stopRobot", self.script, session.robot_id)
+
+    def poses(self):
+        """Una sola lectura agrupada, siempre en el ejecutor ZeroMQ existente."""
+        return {robot_id: {
+            "position": self.sim.getObjectPosition(handle),
+            "orientation": self.sim.getObjectOrientation(handle),
+        } for robot_id, handle in self.handles.items()}
+
+    def simulation_time(self):
+        return self.sim.getSimulationTime()
 
     def exchange(self, commands: dict[str, tuple[float, float]], dt: float, lidar: bool) -> dict:
         targets = {name: list(wheel_targets(cmd, self.robot)) for name, cmd in commands.items()}

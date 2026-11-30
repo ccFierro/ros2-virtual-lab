@@ -26,6 +26,15 @@ class FakeSim:
         assert name == "exchange"
         return self.response
 
+    def getSimulationTime(self):
+        return 1.25
+
+    def getObjectPosition(self, handle):
+        return [0.0, 0.0, 0.0]
+
+    def getObjectOrientation(self, handle):
+        return [0.0, 0.0, 0.0]
+
 
 def row():
     return {"sim_time": 1.25, "wheel_position_rad": [0.1, 0.2],

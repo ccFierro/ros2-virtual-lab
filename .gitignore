@@ -11,3 +11,11 @@ ros2_ws/log/
 !simulation/scenes/virtual_lab.ttt
 !.gitkeep
 modules/
+instructor_app/node_modules/
+instructor_app/dist/
+instructor_app/dist-electron/
+instructor_app/release/
+instructor_app/.vite/
+dist-backend/
+build-backend/
+ros2-lab-backend.spec
