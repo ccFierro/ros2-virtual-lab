@@ -128,6 +128,14 @@ class CoppeliaBackend:
         targets = {name: list(wheel_speeds(*cmd, self.robot)) for name, cmd in commands.items()}
         raw = self.sim.callScriptFunction("exchange", self.script, targets, lidar,
             float(self.robot["lidar_range_max_m"]), int(self.robot["lidar_samples"]))
+        # Una tabla Lua vacía se decodifica como [] por la API ZeroMQ.
+        if isinstance(raw, list) and not raw:
+            raw = {}
+        if not isinstance(raw, dict):
+            raise TypeError(f"Respuesta exchange inválida: se esperaba un mapa, llegó {type(raw).__name__}")
+        if raw.keys() != self.handles.keys():
+            raise ValueError(f"Robots en exchange: esperados {sorted(self.handles)}, "
+                             f"recibidos {sorted(raw)}")
         output = {}
         for robot_id, data in raw.items():
             measured = data["wheel_position_rad"]

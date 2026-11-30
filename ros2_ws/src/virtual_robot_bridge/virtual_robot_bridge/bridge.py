@@ -9,6 +9,7 @@ from queue import Empty, Queue
 import threading
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data, QoSProfile, ReliabilityPolicy
@@ -43,7 +44,8 @@ class Bridge(Node):
         self.clock_pub = self.create_publisher(Clock, '/clock', QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE))
         self.status_pub = self.create_publisher(String, '/robot/status', 10)
         self.create_subscription(Twist, '/cmd_vel', self.on_cmd, 10)
-        self.create_timer(0.02, self.publish_pending)
+        # /clock llega por este mismo callback; el temporizador no puede depender de use_sim_time.
+        self.create_timer(0.02, self.publish_pending, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.worker = threading.Thread(target=lambda: asyncio.run(self.network()), daemon=True)
         self.worker.start()
 
